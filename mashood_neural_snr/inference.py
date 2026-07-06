@@ -102,7 +102,10 @@ class SNREstimator:
 
         if show_progress:
             bar.set_description("Separating Speech and Noise Signals")
-        waveform = waveform.to(self.device)
+        # NOTE: waveform must stay on CPU here — DeepFilterNet's enhance() calls
+        # audio.numpy() internally (df_features in df/enhance.py), which fails
+        # on CUDA tensors. The model itself runs on self.device; enhance()
+        # handles the CPU->GPU transfer internally for computation.
         with silence_all():
             enhanced_tensor = enhance(self.model, self.df_state, waveform)
         if show_progress:

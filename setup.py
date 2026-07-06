@@ -5,10 +5,10 @@ with open("README.md", "r", encoding="utf-8") as fh:
 
 setup(
     name="mashood-neural-snr",
-    version="0.1.5",
+    version="0.1.6",
     license="MIT",
     author="Muhammad Mashood Awan",
-    author_email="mashoodawan27@gmail.com",  
+    author_email="mashoodawan27@gmail.com",
     description="Blind SNR estimation for speech and voice technology pipelines. Designed for TTS, ASR, voice biometrics, and STS workflows. No clean reference file required.",
     long_description=long_description,
     long_description_content_type="text/markdown",
@@ -20,7 +20,7 @@ setup(
         "License :: OSI Approved :: MIT License",
         "Operating System :: OS Independent",
     ],
-    python_requires='>=3.8',
+    python_requires=">=3.8,<3.12",
     install_requires=[
         "torch>=1.9,<=2.5.1",
         "torchaudio>=0.9,<=2.5.1",
@@ -30,6 +30,5 @@ setup(
         "deepfilternet",
         "soundfile",
         "tqdm",
-                 
     ],
 )

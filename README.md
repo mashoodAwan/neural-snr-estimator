@@ -137,12 +137,22 @@ SNR (dB)  =  10 × log₁₀ ( Power(speech_estimate) / Power(noise_estimate) )
 
 | | |
 |---|---|
-| Python | >= 3.8 |
+| Python | >= 3.8, < 3.12 |
 | PyTorch | >= 1.9, <= 2.5.1 |
 | torchaudio | >= 0.9, <= 2.5.1 |
 | Device | CPU and CUDA — auto-detected |
-| Google Colab | ✅ Compatible |
+| Google Colab | ✅ Compatible (see note below) |
 | OS | Windows, Linux, macOS |
+
+> **Why Python < 3.12?** One of the underlying dependencies (`deepfilternet`) does not yet publish prebuilt binaries for Python 3.12. Installing on 3.12 would otherwise silently fall back to compiling from source, which requires a Rust toolchain and fails on most systems, including a fresh Google Colab runtime. Using Python 3.8–3.11 avoids this entirely.
+
+> **Google Colab default Python version.** Colab may default to Python 3.12 depending on the runtime. If installation fails, either select a Python 3.11 runtime, or install the Rust toolchain first:
+> ```python
+> !curl https://sh.rustup.rs -sSf | sh -s -- -y
+> import os
+> os.environ['PATH'] += ':/root/.cargo/bin'
+> !pip install mashood-neural-snr
+> ```
 
 ---
 
