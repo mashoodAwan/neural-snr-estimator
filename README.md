@@ -4,8 +4,30 @@
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Downloads](https://static.pepy.tech/badge/mashood-neural-snr)](https://pepy.tech/project/mashood-neural-snr)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21818814.svg)](https://doi.org/10.5281/zenodo.21818814)
 
 **Blind SNR estimation for speech and voice technology pipelines — TTS, ASR, voice biometrics, and STS. No clean reference file required.**
+
+---
+
+## 📄 Paper
+
+The methodology, controlled benchmark, and evaluation protocol behind this package are described in full detail in:
+
+> M. Mashood and L. H. Khan, "Blind Speech SNR Estimation via Neural Speech Enhancement: An Enhance-and-Subtract Approach and Benchmark Against Classical Estimators," v1, 2026.
+> DOI: [10.5281/zenodo.21818814](https://doi.org/10.5281/zenodo.21818814)
+
+**BibTeX:**
+```bibtex
+@misc{mashood2026blindsnr,
+  author       = {Mashood, Muhammad and Khan, Laiba Humayun},
+  title        = {Blind Speech SNR Estimation via Neural Speech Enhancement: An Enhance-and-Subtract Approach and Benchmark Against Classical Estimators},
+  year         = {2026},
+  version      = {v1},
+  doi          = {10.5281/zenodo.21818814},
+  url          = {https://doi.org/10.5281/zenodo.21818814}
+}
+```
 
 ---
 
@@ -319,29 +341,48 @@ These thresholds reflect the SNR levels at which each speech technology domain e
 
 ## Benchmark Results
 
-Evaluated on a controlled dataset of **2,560 samples** built from LibriSpeech:
+Evaluated on a controlled dataset of **2,560 mixtures** built from LibriSpeech:
 
 - **Speakers:** 8 LibriSpeech speakers — 4 male, 4 female
-- **Duration:** 50 seconds per sample
-- **Noise categories:** Animal, Nature, Environmental, Objects
+- **Duration:** 50 seconds per mixture
+- **Noise types:** cafeteria babble, street traffic, chirping birds, dog barking, sea waves, vacuum cleaner, washing machine, wind
 - **Noise sources:** ESC-50, UrbanSound8K, DEMAND
-- **SNR levels tested:** −20, −15, −10, −5, +5, +10, +15, +20 dB
-- **Mixing:** Power-based SNR mixing — noise scaled to exact target SNR before mixing with clean speech
+- **SNR levels tested:** −20, −15, −10, −5, +5, +10, +15, +20 dB (average-power mixing)
+- **Design:** full factorial — 8 noise types × 8 SNR levels × 8 speakers × 5 repetitions = 2,560 clips
 
-| True SNR | Mean Predicted | Mean Abs Error | Within ±2 dB |
-|---|---|---|---|
-| +20 dB | 19.03 dB | 1.46 dB | 78.1% ✅ |
-| +15 dB | 14.62 dB | 0.79 dB | 92.2% ✅ |
-| +10 dB | 9.84 dB | 0.50 dB | 95.0% ✅ |
-| +5 dB | 4.96 dB | 0.35 dB | 99.4% ✅ |
-| −5 dB | −4.88 dB | 0.39 dB | 99.7% ✅ |
-| −10 dB | −9.44 dB | 0.91 dB | 86.6% ✅ |
-| −15 dB | −13.24 dB | 2.37 dB | 60.9% ⚠️ |
-| −20 dB | −15.91 dB | 5.11 dB | 30.9% ❌ |
+### Overall accuracy vs. classical baselines
 
-**Overall Mean Absolute Error across the reliable operating range (−10 dB to +20 dB): 0.97 dB**
+Benchmarked directly against the **official** WADA-SNR and NIST SPQA `stnr` executables (not reimplementations) and a Silero VAD-gated estimator:
 
-Sub-1 dB mean error across 7 out of 8 SNR levels covering the full practical range for speech technology applications.
+| Method | N | MAE (dB) | RMSE (dB) | Bias (dB) | Pearson r |
+|---|---|---|---|---|---|
+| WADA-SNR | 2,560 | 10.03 | 17.99 | 8.22 | 0.362 |
+| NIST STNR | 2,560 | 12.75 | 14.22 | 1.38 | −0.102 |
+| VAD-SNR (Silero, valid subset only) | 2,066 | 5.21 | 8.14 | 4.48 | 0.858 |
+| **Proposed (this package)** | **2,560** | **1.48** | **2.91** | **0.62** | **0.980** |
+
+> VAD-SNR fails to return an estimate on 494 of 2,560 clips (19.3%), mostly at low SNR — its metrics above cover only the clips where it succeeds.
+
+### MAE by ground-truth SNR level
+
+| True SNR | Proposed | WADA-SNR | NIST STNR | VAD-SNR |
+|---|---|---|---|---|
+| −20 dB | 5.11 | 25.50 | 21.78 | 20.05 |
+| −15 dB | 2.37 | 19.10 | 16.62 | 15.06 |
+| −10 dB | 0.91 | 13.74 | 11.58 | 10.34 |
+| −5 dB  | 0.39 | 8.97  | 6.40  | 6.53  |
+| +5 dB  | 0.35 | 3.58  | 3.84  | 2.28  |
+| +10 dB | 0.50 | 2.79  | 8.90  | 1.53  |
+| +15 dB | 0.79 | 2.81  | 13.93 | 1.38  |
+| +20 dB | 1.46 | 3.71  | 18.95 | 1.95  |
+
+Across all 2,560 clips, **65.9%** of proposed estimates fall within ±1 dB and **80.4%** within ±2 dB of ground truth. The method stays below 1 dB MAE from −10 dB through +15 dB; error grows at the extremes — at −20 dB the speech is largely submerged in noise, and at +20 dB the model modestly underestimates the true dynamic range.
+
+### Gender-wise robustness
+
+MAE **1.50 dB** for female speakers and **1.46 dB** for male speakers — no meaningful gender-dependent bias.
+
+Full methodology, the controlled diagnostic isolating NIST STNR's output-compression behavior, per-noise-type breakdowns, and a discussion of limitations are all in the [paper](#-paper) linked above.
 
 ---
 
@@ -364,12 +405,27 @@ The package has been evaluated on single-speaker recordings only. Multi-speaker 
 
 ---
 
+## Citation
+
+If you use this package or the underlying method in your research, please cite:
+
+```bibtex
+@misc{mashood2026blindsnr,
+  author       = {Mashood, Muhammad and Khan, Laiba Humayun},
+  title        = {Blind Speech SNR Estimation via Neural Speech Enhancement: An Enhance-and-Subtract Approach and Benchmark Against Classical Estimators},
+  year         = {2026},
+  version      = {v1},
+  doi          = {10.5281/zenodo.21818814},
+  url          = {https://doi.org/10.5281/zenodo.21818814}
+}
+```
+
+---
+
 ## License
 
 Licensed under the **MIT License**.
 
 You are free to use, copy, modify, merge, publish, distribute, sublicense, and sell copies of this software — including in commercial products — with no restrictions beyond preserving the copyright notice.
-
-
 
 Full license terms: [LICENSE](LICENSE)
